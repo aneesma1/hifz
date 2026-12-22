@@ -154,6 +154,9 @@ h2:first-child{margin-top:0}
 /* ---- cards (saved lists, blocks) ---- */
 .card{background:var(--ink-2);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:10px;
   display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}
+/* Select-mode checkbox — prepended to a .card or .sitem-head, both already
+   flex containers, so it just takes its place beside the existing content. */
+.sel-cb{width:22px;height:22px;flex:none;accent-color:var(--jade)}
 .card .g{flex:1;min-width:0}.card b{display:block;font-size:1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card small{color:var(--muted);font-size:.85em}
 .card-toprow{display:flex;align-items:baseline;gap:8px}
@@ -229,6 +232,13 @@ h2:first-child{margin-top:0}
   background:var(--ink-2);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);font-weight:600;margin-top:8px}
 .sublink:active{background:var(--jade-soft)}
 .sublink svg{width:20px;height:20px;stroke:var(--muted);fill:none;stroke-width:2}
+
+/* Read tab: tap-to-pick surah search results, shown under #rdfilter as you type */
+#rdsearchresults{margin-bottom:10px;background:var(--ink-2);border:1px solid var(--line);
+  border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.rdsr-item{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.rdsr-item:last-child{border-bottom:none}
+.rdsr-item:active{background:var(--jade-soft)}
 
 /* ---- Read tab: search bar, reader, results ---- */
 .searchwrap{position:sticky;top:0;background:var(--ink);padding-bottom:12px;margin-bottom:4px;z-index:5}
@@ -425,10 +435,15 @@ h2:first-child{margin-top:0}
     <div class="readtools">
       <input class="ctl" id="rdfilter" type="search" inputmode="search" autocomplete="off" placeholder="Go to surah — name or number">
     </div>
+    <div id="rdsearchresults" hidden></div>
     <select class="ctl" id="rdsurah" style="margin-bottom:10px"></select>
     <div class="row" style="margin-bottom:10px">
       <input class="ctl" id="rdpage" type="number" inputmode="numeric" min="1" max="604" placeholder="Go to page — 1–604" style="flex:1">
-      <button class="btn" id="rdpagego">Go</button>
+      <button class="btn" id="rdpagego" disabled>Go</button>
+    </div>
+    <div class="row" id="rdjumpwrap" style="margin-bottom:10px">
+      <input class="ctl" id="rdajump" type="number" inputmode="numeric" min="1" placeholder="Go to ayah — quick scroll" style="flex:1">
+      <button class="btn" id="rdajumpgo" disabled>Go</button>
     </div>
     <div class="row" style="margin-bottom:14px">
       <button class="btn dgr" id="rdclear">Clear</button>
@@ -580,6 +595,10 @@ h2:first-child{margin-top:0}
   </div>
 
   <h2>Blocks</h2>
+  <div class="row" style="margin-bottom:8px">
+    <button class="btn" id="sortasc">Sort A→Z</button>
+    <button class="btn" id="sortdesc">Sort Z→A</button>
+  </div>
   <div id="blocks"></div>
   <div class="readout" id="sreadout"><b id="smain">No blocks yet</b><small id="snote"></small></div>
   <div class="row" style="margin-top:10px">
@@ -636,21 +655,44 @@ h2:first-child{margin-top:0}
     </button>
     <div><h3>Saved</h3><small>Ranges, recipes &amp; verses</small></div>
   </div>
-  <h2>Bookmarks</h2>
-  <div id="bookmarks"></div>
-  <h2>Saved verses</h2>
-  <div id="verses"></div>
-  <h2>Drill ranges</h2>
-  <div id="lists"></div>
-  <h2>Stitch recipes</h2>
-  <div id="recipes"></div>
-  <h2>Backup</h2>
-  <div class="hint">One file holding your ranges, recipes, verses and settings. It lives outside the browser, so Reset everything cannot touch it.</div>
-  <div class="row" style="margin-top:10px">
-    <button class="btn" id="exp">Export backup</button>
-    <button class="btn" id="imp">Import backup</button>
+  <div id="savNormal">
+    <h2>Move specific items</h2>
+    <div class="hint">Pick specific bookmarks, verses, ranges or recipes to export — for carrying a few to another device, or archiving them for later. This never touches your settings.</div>
+    <div class="row" id="savselstart" style="margin-top:10px">
+      <button class="btn" id="savselbtn">Select items…</button>
+      <button class="btn" id="imp2">Import items…</button>
+    </div>
+    <div class="row" id="savselbar" hidden style="margin-top:10px;align-items:center">
+      <div id="savselcount" style="flex:0 0 auto;font-weight:600;padding:0 4px"></div>
+      <button class="btn pri" id="savselexport">Export selected</button>
+      <button class="btn dgr" id="savselcancel">Cancel</button>
+    </div>
+    <input type="file" id="impf2" accept="application/json,.json" hidden>
+    <h2>Bookmarks</h2>
+    <div id="bookmarks"></div>
+    <h2>Saved verses</h2>
+    <div id="verses"></div>
+    <h2>Drill ranges</h2>
+    <div id="lists"></div>
+    <h2>Stitch recipes</h2>
+    <div id="recipes"></div>
+    <h2>Backup</h2>
+    <div class="hint">One file holding your ranges, recipes, verses and settings. It lives outside the browser, so Reset everything cannot touch it.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="exp">Export backup</button>
+      <button class="btn" id="imp">Import backup</button>
+    </div>
+    <input type="file" id="impf" accept="application/json,.json" hidden>
   </div>
-  <input type="file" id="impf" accept="application/json,.json" hidden>
+  <div id="impPreview" hidden>
+    <h2>Import — pick what to bring in</h2>
+    <div class="hint" id="imphint"></div>
+    <div id="impList"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn dgr" id="impcancel">Cancel</button>
+      <button class="btn pri" id="impconfirm">Import selected</button>
+    </div>
+  </div>
 </section>
 
 <!-- ================= SETTINGS ================= -->
@@ -729,7 +771,7 @@ h2:first-child{margin-top:0}
     <p>Hifz helps you memorise the Qur'an by <b>listening in a structured, repeating pattern</b> — the "stacked" method — and by making plain listening tracks. Everything works offline once loaded, and audio keeps playing with the screen locked.</p>
 
     <h3>Read tab</h3>
-    <p><b>Go to surah</b> opens a surah's full, continuous text, scrolled to where you left off if you've read it before. <b>Go to page</b> is different on purpose: it opens a page-only view showing just that standard Mushaf page (1–604) and nothing before or after it, with its own number and surah name at the top and « » arrows to step to the page before or after — the same way Tanzil's own site browses by page. Picking a surah from the list above switches you back to the normal continuous view.</p>
+    <p><b>Go to surah</b> — type a name or number and a short list of matches appears right under the box; tap one and it loads straight away (the field then shows what loaded, so you always know it worked). The dropdown below it is a plain full A–Z list, there if you'd rather just browse than search. <b>Go to page</b> is different on purpose: it opens a page-only view showing just that standard Mushaf page (1–604) and nothing before or after it, with its own number and surah name at the top and « » arrows to step to the page before or after — the same way Tanzil's own site browses by page. <b>Go to ayah</b> is quicker and lighter still: type an ayah number and it scrolls you straight to it inside the surah you already have open — nothing switches or hides, it's just a fast jump. Both "Go" buttons stay disabled until you've actually typed a number, so a stray tap can't send you anywhere by accident. Picking a surah switches you back to the normal continuous view from either a page or a search.</p>
 
     <h3>The stacked method</h3>
     <p>Rather than replaying a whole passage over and over, stacking builds it up ayah by ayah, replaying what came before each new one so the joins stick. For ayat 1–5 with "each ayah ×3" and "range ×5", you hear:</p>
@@ -759,7 +801,7 @@ h2:first-child{margin-top:0}
     <h3>Stitch tab</h3>
     <p>Builds a plain listening track — each ayah once, in order, no repeats, played back to back with no gap. Add blocks (surah + range); <b>Show text</b> lets you check a block before adding it, and <b>Preview all text</b> shows everything added so far. Blocks can cross surahs, and every block opens with a Bismillah — even two back-to-back blocks in the same surah, and even a block from Surah 9 (which has no Bismillah of its own; here it's just a marker, not a recitation) — so a listener always hears where one block ends and the next begins, whether played straight through or saved separately. The one exception is a block starting at Al-Fātiḥah 1:1, since that ayah already is the Bismillah. Good for revision or just listening.</p>
     <p><b>Save each block as its own file</b> switches what <b>Build &amp; save MP3</b> produces: instead of one continuous track, every block is saved as its own standalone MP3 (still opening with its own Bismillah), all zipped together. <b>Build &amp; play</b> always plays the continuous version either way.</p>
-    <p><b>Or add a whole Mushaf page</b> adds a standard page (1–604) as one block, taken exactly as printed — if it happens to hold more than one surah (as the last few pages do), it isn't split up; each surah inside it still gets its own natural Bismillah, same as if you'd added them separately. A page block shows a <b>View on Tanzil ↗</b> link so you can check it against the source.</p>
+    <p><b>Or add a whole Mushaf page</b> adds a standard page (1–604) as one block, taken exactly as printed — if it happens to hold more than one surah (as the last few pages do), it isn't split up; each surah inside it still gets its own natural Bismillah, same as if you'd added them separately. A page block shows a <b>View on Tanzil ↗</b> link so you can check it against the source. Each block's title now shows its surah number too (e.g. "075 Al-Qiyaama 1–40"), and <b>Sort A→Z</b> / <b>Sort Z→A</b> above the block list reorders every block into (or out of) canonical Mushaf order — by surah, then by starting ayah — in one tap. It's a one-off tidy-up, not automatic, so building blocks in a deliberately custom order is still safe; nothing reorders them until you tap Sort yourself.</p>
 
     <h3>Saving to your phone or PC's player</h3>
     <p>After a track is built, two buttons appear:</p>
@@ -787,7 +829,7 @@ h2:first-child{margin-top:0}
     </ul>
 
     <h3>Backups &amp; storage</h3>
-    <p>Downloaded audio is kept on your device so it never re-downloads. <b>Delete all downloaded recitation</b> frees that space. <b>Export backup</b> (Saved tab) saves your ranges, recipes and settings to a file that survives even a full reset — keep one.</p>
+    <p>Downloaded audio is kept on your device so it never re-downloads. <b>Delete all downloaded recitation</b> frees that space. <b>Export backup</b> (Saved tab) saves your ranges, recipes and settings to a file that survives even a full reset — keep one. For moving just a few items instead of everything — say, carrying some bookmarks to another device — use <b>Select items…</b> above it: tick whichever bookmarks, verses, ranges or recipes you want and <b>Export selected</b> saves only those. <b>Import items…</b> is the matching other half: it shows you everything in the file with each one ticked, so you can untick anything you don't want before bringing the rest in. Neither one touches your settings — that's still only the full Export/Import backup.</p>
 
     <h3>If something goes wrong</h3>
     <p>The <b>Activity</b> log on the playing screen shows each step and any error with a code (e.g. <code>NET_AUDIO_404</code>). Tap <b>Copy</b> there to grab the whole log if you need help.</p>
@@ -845,8 +887,8 @@ h2:first-child{margin-top:0}
    ========================================================================== */
 
 const APP_URL = 'https://aneesma1.github.io/hifz/';
-const VERSION = 'v44';
-const BUILD   = '2026-11-15 10:15 UTC';
+const VERSION = 'v46';
+const BUILD   = '2026-12-22 18:05 UTC';
 
 const RECITERS = [
   {id:'Husary_128kbps',              name:'Mahmoud Khalil Al-Hussary', bps:128},
@@ -2189,12 +2231,23 @@ function renderBlocks(){
       const d = document.createElement('div'); d.className='card';
       d.innerHTML = `<div class="g"><b></b><small>${blockAyat(b)} ayat${brk?' · <span style="color:var(--gold)">opens with Bismillah</span>':''}${tanzilLink}</small></div><button class="x">×</button>`;
       const pg = b.page==null ? pageLabel(b.surah,b.from,b.to) : '';
-      d.querySelector('b').textContent = `${i+1}. ${b.page!=null ? blockLabel(b) : `${sName(b.surah)} ${b.from}–${b.to}${pg?' · '+pg:''}`}`;
+      d.querySelector('b').textContent = `${i+1}. ${b.page!=null ? blockLabel(b) : `${sNum(b.surah)} ${sName(b.surah)} ${b.from}–${b.to}${pg?' · '+pg:''}`}`;
       d.querySelector('.x').onclick = ()=>{ BLOCKS.splice(i,1); saveB(); renderBlocks(); };
       box.appendChild(d);
     });
   }
   sreadout();
+}
+// Sort blocks into canonical Mushaf order (surah, then starting ayah),
+// using blockSeq's first resolved ayah so a page block and a range block
+// compare the same way. On-demand only (a button tap), never automatic —
+// a deliberate custom block order shouldn't get silently reshuffled.
+const blockSortKey = b => { const first = blockSeq(b)[0]; return first ? first.s*1000+first.a : 0; };
+function sortBlocks(dir){
+  if(BLOCKS.length < 2) return;
+  BLOCKS.sort((a,b)=> dir==='asc' ? blockSortKey(a)-blockSortKey(b) : blockSortKey(b)-blockSortKey(a));
+  saveB(); renderBlocks();
+  toast(dir==='asc' ? 'Sorted A→Z' : 'Sorted Z→A');
 }
 function sreadout(){
   const m=$('smain'), note=$('snote'), r=$('sreadout');
@@ -2338,12 +2391,16 @@ function renderLists(){
     d.innerHTML=`<div class="g"><div class="card-toprow"><b></b><span class="card-ts"></span></div><small>${sName(l.surah)} ${l.from}–${l.to} · ${l.rep}× each · ${l.rng}× range</small></div><button class="x">×</button>`;
     d.querySelector('b').textContent=l.name;
     d.querySelector('.card-ts').textContent=fmtTS(l.ts);
-    d.querySelector('.g').onclick = async ()=>{
-      $('surah').value=l.surah; fillAyat($('surah'),$('from'),$('to'),l.from,l.to);
-      $('rep').value=l.rep; $('rng').value=l.rng; $('sd').value=l.sd||20;
-      sync(); try{ await loadSurah(l.surah); }catch(e){} budget();
-      tab('sel'); toast(`Loaded “${l.name}”`);
-    };
+    if(selectMode){
+      makeSelectable(d, d.querySelector('.g'), selLists, l);
+    } else {
+      d.querySelector('.g').onclick = async ()=>{
+        $('surah').value=l.surah; fillAyat($('surah'),$('from'),$('to'),l.from,l.to);
+        $('rep').value=l.rep; $('rng').value=l.rng; $('sd').value=l.sd||20;
+        sync(); try{ await loadSurah(l.surah); }catch(e){} budget();
+        tab('sel'); toast(`Loaded “${l.name}”`);
+      };
+    }
     d.querySelector('.x').onclick = e =>{ e.stopPropagation();
       if(!confirm(`Delete “${l.name}”?`)) return; LISTS.splice(LISTS.indexOf(l),1); saveL(); renderLists(); };
     box.appendChild(d);
@@ -2359,11 +2416,15 @@ function renderRecipes(){
     d.innerHTML=`<div class="g"><div class="card-toprow"><b></b><span class="card-ts"></span></div><small>${rc.blocks.length} block${rc.blocks.length>1?'s':''} · ${ayat} ayat</small></div><button class="x">×</button>`;
     d.querySelector('b').textContent=rc.name;
     d.querySelector('.card-ts').textContent=fmtTS(rc.ts);
-    d.querySelector('.g').onclick = async ()=>{
-      BLOCKS = rc.blocks.map(b=>Object.assign({},b)); saveB(); renderBlocks();
-      for(const b of BLOCKS){ try{ await blockLoad(b); }catch(e){} }
-      renderBlocks(); tab('stc'); toast(`Loaded “${rc.name}”`);
-    };
+    if(selectMode){
+      makeSelectable(d, d.querySelector('.g'), selRecipes, rc);
+    } else {
+      d.querySelector('.g').onclick = async ()=>{
+        BLOCKS = rc.blocks.map(b=>Object.assign({},b)); saveB(); renderBlocks();
+        for(const b of BLOCKS){ try{ await blockLoad(b); }catch(e){} }
+        renderBlocks(); tab('stc'); toast(`Loaded “${rc.name}”`);
+      };
+    }
     d.querySelector('.x').onclick = e =>{ e.stopPropagation();
       if(!confirm(`Delete “${rc.name}”?`)) return; RECIPES.splice(RECIPES.indexOf(rc),1); saveR(); renderRecipes(); };
     box.appendChild(d);
@@ -2442,6 +2503,162 @@ function importBackup(file){
   };
   rd.readAsText(file);
 }
+
+/* ------------------------------------------- move specific saved items */
+// A lighter, selective sibling to the Export/Import backup above, for
+// carrying just a handful of items to another device or archiving them for
+// later — never touches settings or BLOCKS (Stitch's in-progress build),
+// only Bookmarks/Saved verses/Drill ranges/Stitch recipes. Selection is
+// tracked as direct references to the actual array objects (a plain Set per
+// category) rather than inventing a key scheme — simple and safe, since
+// these arrays are only ever pushed/spliced, never replaced wholesale.
+let selectMode = false;
+let selBookmarks = new Set(), selVerses = new Set(), selLists = new Set(), selRecipes = new Set();
+const selCount = () => selBookmarks.size + selVerses.size + selLists.size + selRecipes.size;
+function renderSaved(){ renderBookmarks(); renderVerses(); renderLists(); renderRecipes(); }
+function updateSelBar(){
+  $('savselstart').hidden = selectMode;
+  $('savselbar').hidden = !selectMode;
+  const n = selCount();
+  $('savselcount').textContent = `${n} selected`;
+  $('savselexport').disabled = !n;
+}
+function toggleSelectMode(on){
+  selectMode = on;
+  if(!on){ selBookmarks.clear(); selVerses.clear(); selLists.clear(); selRecipes.clear(); }
+  updateSelBar();
+  renderSaved();
+}
+function toggleSel(set, item){
+  if(set.has(item)) set.delete(item); else set.add(item);
+  updateSelBar();
+}
+// In select mode, prepends a checkbox into `container` (already a flex
+// row — a .card or a .sitem-head) and makes `clickTarget` toggle selection
+// instead of its normal action (load a range, expand a card, etc.); the
+// normal behavior comes back the moment Select is turned off. Action
+// buttons (Copy/Remove/…) are untouched — they already stop their click
+// from bubbling up to this handler.
+function makeSelectable(container, clickTarget, set, item){
+  const cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.className = 'sel-cb';
+  cb.checked = set.has(item);
+  cb.onclick = e=>{ e.stopPropagation(); toggleSel(set, item); };
+  container.insertBefore(cb, container.firstChild);
+  clickTarget.onclick = e=>{ if(e.target===cb) return; cb.checked = !cb.checked; toggleSel(set, item); };
+}
+function exportSelected(){
+  const n = selCount();
+  if(!n) return toast('Nothing ticked yet');
+  const data = {app:'hifz', v:3, exported:new Date().toISOString(),
+    lists: LISTS.filter(l=>selLists.has(l)),
+    recipes: RECIPES.filter(rc=>selRecipes.has(rc)),
+    verses: VERSES.filter(v=>selVerses.has(v)),
+    bookmarks: BOOKMARKS.filter(b=>selBookmarks.has(b))};
+  saveBlob(new Blob([JSON.stringify(data, null, 2)],{type:'application/json'}),
+    `hifz-items-${new Date().toISOString().slice(0,10)}.json`);
+  toast(`Exported ${n} item${n>1?'s':''}`);
+  toggleSelectMode(false);
+}
+// Reads a picked file (either a full backup or an earlier "selected items"
+// export — same shape, this just ignores settings/blocks either way) and
+// shows what's inside with everything pre-ticked, rather than importing it
+// blind. Only items left ticked are merged in, via the same per-category
+// dedup already used by importBackup().
+let PENDING_IMPORT = null;
+let impSel = {lists:new Set(), recipes:new Set(), verses:new Set(), bookmarks:new Set()};
+function previewImport(file){
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    let inc;
+    try{
+      const d = JSON.parse(rd.result);
+      inc = Array.isArray(d) ? {lists:d} : d;
+      if(!inc || typeof inc!=='object') throw 0;
+    }catch(e){ return toast("That file isn't a Hifz backup"); }
+    PENDING_IMPORT = {
+      lists: Array.isArray(inc.lists) ? inc.lists.filter(l=>typeof l.surah==='number') : [],
+      recipes: Array.isArray(inc.recipes) ? inc.recipes.filter(x=>Array.isArray(x.blocks)) : [],
+      verses: Array.isArray(inc.verses) ? inc.verses.filter(v=>typeof v.s==='number') : [],
+      bookmarks: Array.isArray(inc.bookmarks) ? inc.bookmarks.filter(b=>typeof b.s==='number') : []
+    };
+    const total = PENDING_IMPORT.lists.length + PENDING_IMPORT.recipes.length +
+                  PENDING_IMPORT.verses.length + PENDING_IMPORT.bookmarks.length;
+    if(!total) return toast('Nothing importable found in that file');
+    impSel = {
+      lists: new Set(PENDING_IMPORT.lists), recipes: new Set(PENDING_IMPORT.recipes),
+      verses: new Set(PENDING_IMPORT.verses), bookmarks: new Set(PENDING_IMPORT.bookmarks)
+    };
+    renderImportPreview(total);
+  };
+  rd.readAsText(file);
+}
+function impPreviewLine(kind, item){
+  if(kind==='bookmarks' || kind==='verses')
+    return `${verseRef(item.s,item.a)}${item.text ? ' — '+item.text.slice(0,30)+'…' : ''}`;
+  if(kind==='lists') return `${item.name} — ${sName(item.surah)} ${item.from}–${item.to}`;
+  return `${item.name} — ${item.blocks.length} block${item.blocks.length>1?'s':''}`;
+}
+function renderImportPreview(total){
+  $('savNormal').hidden = true;
+  $('impPreview').hidden = false;
+  $('imphint').textContent = `${total} item${total>1?'s':''} found — everything's ticked by default; untick anything you don't want.`;
+  const box = $('impList'); box.innerHTML='';
+  [['bookmarks','Bookmarks'],['verses','Saved verses'],['lists','Drill ranges'],['recipes','Stitch recipes']]
+    .forEach(([kind,title])=>{
+      const items = PENDING_IMPORT[kind];
+      if(!items.length) return;
+      const h=document.createElement('h2'); h.textContent=title; box.appendChild(h);
+      items.forEach(item=>{
+        const row=document.createElement('div'); row.className='card';
+        row.innerHTML = `<div class="g"><small></small></div>`;
+        row.querySelector('small').textContent = impPreviewLine(kind, item);
+        const cb=document.createElement('input'); cb.type='checkbox'; cb.className='sel-cb';
+        cb.checked = impSel[kind].has(item);
+        cb.onclick = ()=>{ if(cb.checked) impSel[kind].add(item); else impSel[kind].delete(item); };
+        row.insertBefore(cb, row.firstChild);
+        box.appendChild(row);
+      });
+    });
+}
+function cancelImportPreview(){
+  PENDING_IMPORT = null;
+  $('impPreview').hidden = true;
+  $('savNormal').hidden = false;
+}
+function confirmImport(){
+  if(!PENDING_IMPORT) return;
+  let n = 0;
+  if(impSel.lists.size){
+    const seen = new Set(LISTS.map(l=>l.name+l.surah+l.from+l.to));
+    PENDING_IMPORT.lists.forEach(l=>{ if(!impSel.lists.has(l)) return;
+      const k=l.name+l.surah+l.from+l.to; if(seen.has(k)) return;
+      seen.add(k); if(!l.ts) l.ts=Date.now(); LISTS.push(l); n++; });
+    saveL();
+  }
+  if(impSel.recipes.size){
+    const seen = new Set(RECIPES.map(x=>x.name));
+    PENDING_IMPORT.recipes.forEach(x=>{ if(!impSel.recipes.has(x) || seen.has(x.name)) return;
+      seen.add(x.name); if(!x.ts) x.ts=Date.now(); RECIPES.push(x); n++; });
+    saveR();
+  }
+  if(impSel.verses.size){
+    const seen = new Set(VERSES.map(v=>v.s+':'+v.a));
+    PENDING_IMPORT.verses.forEach(v=>{ if(!impSel.verses.has(v)) return; const k=v.s+':'+v.a;
+      if(seen.has(k)) return; seen.add(k); if(!v.ts) v.ts=Date.now(); VERSES.push(v); n++; });
+    saveV();
+  }
+  if(impSel.bookmarks.size){
+    const seen=new Set(BOOKMARKS.map(b=>b.s+':'+b.a));
+    PENDING_IMPORT.bookmarks.forEach(b=>{ if(!impSel.bookmarks.has(b)) return; const k=b.s+':'+b.a;
+      if(seen.has(k)) return; seen.add(k); if(!b.ts) b.ts=Date.now(); BOOKMARKS.push(b); n++; });
+    saveBK();
+  }
+  cancelImportPreview();
+  renderSaved();
+  toast(n ? `Imported ${n} item${n>1?'s':''}` : 'Nothing new — you already have those');
+}
+
 async function resetAll(){
   if(!confirm('Reset everything?\n\nThis wipes downloaded audio, cached text, saved ranges, recipes and settings.\n\nExport a backup first if you want to keep them.')) return;
   if(!confirm('Last chance — this cannot be undone. Continue?')) return;
@@ -2508,6 +2725,7 @@ function tab(id){
   if(id==='rd'){ ensureReadTab(); updateContinueChip(); }
   else{ $('p-rd').classList.remove('ctx-open'); $('ctxbar').hidden=true; stopAyahPlayer(); }
   if(id==='sav'){ renderBookmarks(); renderVerses(); renderLists(); renderRecipes(); }
+  else { if(selectMode) toggleSelectMode(false); if(PENDING_IMPORT) cancelImportPreview(); }
   if(id==='stc') renderBlocks();
   if(id==='set'){ cacheInfo(); if(!$('diag').children.length) diagnose(); }
   document.querySelector('main').scrollTop = 0;
@@ -2639,6 +2857,7 @@ function updateLastRead(s,a){
 // is false and there's no ayah on screen for a scroll to report anyway.
 function clearReadView(){
   $('rdfilter').value = '';
+  $('rdsearchresults').hidden = true; $('rdsearchresults').innerHTML = '';
   const sel = $('rdsurah');
   let ph = sel.querySelector('option[value=""]');
   if(!ph){
@@ -2648,6 +2867,8 @@ function clearReadView(){
   sel.value = '';
   rdSurah = null; readTabScrolled = false;
   rdPageNum = null; $('rdpageview').hidden = true; $('rdtext').hidden = false;
+  $('rdjumpwrap').hidden = false;
+  $('rdajump').value = ''; $('rdajumpgo').disabled = true;
   $('rdtext').innerHTML = '<div class="empty">Pick a surah to read, or search above.</div>';
 }
 // "Go to page" in Read — a dedicated, page-scoped view showing ONLY that
@@ -2661,6 +2882,7 @@ async function renderReadPage(n){
   n = Math.max(1, Math.min(604, n||1));
   rdPageNum = n; readTabScrolled = false;
   $('rdtext').hidden = true; $('rdpageview').hidden = false;
+  $('rdjumpwrap').hidden = true;   // ayah-jump is scoped to the continuous view
   $('rdpgprev').disabled = true; $('rdpgnext').disabled = true;
   const box = $('rdpgtext');
   box.innerHTML = '<div class="empty">Loading…</div>';
@@ -2711,6 +2933,45 @@ async function goToPage(){
   await renderReadPage(n);
   btn.disabled=false; btn.textContent='Go';
 }
+// Shared by the surah <select>'s onchange and the search-results tap, so
+// there's exactly one path that actually loads+renders a surah.
+async function loadAndRenderSurah(n){
+  try{ await loadSurah(n); }catch(e){}
+  renderReadSurah(n);
+}
+// Quick, scroll-only jump to an ayah within the surah already on screen —
+// unlike "Go to page" this never switches views or hides anything.
+function goToAyahJump(){
+  if(!$('rdajump').value.trim() || !rdSurah) return;
+  const max = (TEXT[rdSurah]||[]).length || 1;
+  const n = Math.max(1, Math.min(max, +$('rdajump').value || 1));
+  scrollToAyah(rdSurah, n, false);
+  $('rdajump').value = ''; $('rdajumpgo').disabled = true;
+}
+// Tap-to-pick results shown live under #rdfilter as you type — replaces the
+// old pattern of silently puppeting the hidden <select> from keystrokes,
+// which gave no feedback that a surah had already loaded.
+function renderRdSearchResults(q){
+  const box = $('rdsearchresults');
+  if(!q){ box.hidden = true; box.innerHTML=''; return; }
+  const hits = searchSurah(q).slice(0,8);
+  if(!hits.length){ box.hidden=false; box.innerHTML = '<div class="rdsr-item" style="color:var(--muted);cursor:default">No matches</div>'; return; }
+  box.hidden = false;
+  box.innerHTML = hits.map(n=>{
+    const s = SURAHS.find(x=>x.n===n);
+    return `<div class="rdsr-item" data-n="${n}">${n}. ${s?s.en:''} — ${displayAr(s?s.ar:'')}</div>`;
+  }).join('');
+  box.querySelectorAll('.rdsr-item[data-n]').forEach(el=>{
+    el.onclick = async ()=>{
+      const n = +el.dataset.n, s = SURAHS.find(x=>x.n===n);
+      box.hidden = true; box.innerHTML = '';
+      $('rdfilter').value = s ? `${n}. ${s.en}` : String(n);
+      $('rdsurah').value = n;
+      const ph = $('rdsurah').querySelector('option[value=""]'); if(ph) ph.remove();
+      await loadAndRenderSurah(n);
+    };
+  });
+}
 function updateContinueChip(){
   if(!LASTREAD||!SURAHS.length){ $('continuechip').hidden=true; return; }
   $('continuechip').hidden=false;
@@ -2721,6 +2982,7 @@ let rdSurah = 1;
 function renderReadSurah(n){
   rdSurah = n; readTabScrolled = false;   // reset scroll tracking for new surah
   rdPageNum = null; $('rdpageview').hidden = true; $('rdtext').hidden = false;
+  $('rdjumpwrap').hidden = false;
   const box = $('rdtext'); box.innerHTML='';
   const arr = TEXT[n];
   if(!arr){ box.innerHTML = '<div class="empty">Loading…</div>'; return; }
@@ -3208,6 +3470,7 @@ function renderBookmarks(){
       {label:'Remove',cls:'dgr',fn:()=>{ BOOKMARKS.splice(BOOKMARKS.indexOf(b),1); saveBK(); renderBookmarks(); }}
     ], el=>{ el.querySelector('.sitem-vtext').textContent=b.text;
              document.documentElement.style.setProperty('--asz',S.asz+'px'); }, b.ts);
+    if(selectMode){ const head=d.querySelector('.sitem-head'); makeSelectable(head, head, selBookmarks, b); }
     box.appendChild(d);
   });
 }
@@ -3224,6 +3487,7 @@ function renderVerses(){
       {label:'Remove',cls:'dgr',fn:()=>{ VERSES.splice(VERSES.indexOf(v),1); saveV(); renderVerses(); }}
     ], el=>{ el.querySelector('.sitem-vtext').textContent=v.text;
              document.documentElement.style.setProperty('--asz',S.asz+'px'); }, v.ts);
+    if(selectMode){ const head=d.querySelector('.sitem-head'); makeSelectable(head, head, selVerses, v); }
     box.appendChild(d);
   });
 }
@@ -3291,18 +3555,25 @@ function boot(){
     if(!$('rdsurah').value){ clearReadView(); return; }   // the placeholder itself
     const ph = $('rdsurah').querySelector('option[value=""]'); if(ph) ph.remove();
     const n=+$('rdsurah').value;
-    try{ await loadSurah(n); }catch(e){} renderReadSurah(n);
+    await loadAndRenderSurah(n);
   };
   $('rdclear').onclick = clearReadView;
   $('rdpagego').onclick = goToPage;
   $('rdpage').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); goToPage(); } });
+  $('rdpage').addEventListener('input', ()=>{ $('rdpagego').disabled = !$('rdpage').value.trim(); });
   $('rdpgprev').onclick = ()=>{ if(rdPageNum>1) renderReadPage(rdPageNum-1); };
   $('rdpgnext').onclick = ()=>{ if(rdPageNum<604) renderReadPage(rdPageNum+1); };
+  $('rdajumpgo').onclick = goToAyahJump;
+  $('rdajump').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); goToAyahJump(); } });
+  $('rdajump').addEventListener('input', ()=>{ $('rdajumpgo').disabled = !$('rdajump').value.trim(); });
   let rdtimer;
   $('rdfilter').oninput = ()=>{ clearTimeout(rdtimer); rdtimer=setTimeout(()=>{
-    const hits = searchSurah($('rdfilter').value);
-    if(hits.length){ $('rdsurah').value=hits[0]; $('rdsurah').onchange(); }
+    renderRdSearchResults($('rdfilter').value.trim());
   },160); };
+  $('rdfilter').addEventListener('focus', ()=>{ if($('rdfilter').value.trim()) renderRdSearchResults($('rdfilter').value.trim()); });
+  $('rdfilter').addEventListener('blur', ()=> setTimeout(()=>{ $('rdsearchresults').hidden = true; }, 150));
+  $('sortasc').onclick  = ()=> sortBlocks('asc');
+  $('sortdesc').onclick = ()=> sortBlocks('desc');
   document.querySelectorAll('[data-step]').forEach(b=> b.onclick = ()=>{
     const i=$(b.dataset.t);
     i.value = Math.max(+i.min, Math.min(+i.max, +i.value + (+b.dataset.step)));
@@ -3399,6 +3670,13 @@ function boot(){
   $('exp').onclick = exportBackup;
   $('imp').onclick = ()=> $('impf').click();
   $('impf').onchange = e =>{ if(e.target.files[0]) importBackup(e.target.files[0]); e.target.value=''; };
+  $('savselbtn').onclick = ()=> toggleSelectMode(true);
+  $('savselcancel').onclick = ()=> toggleSelectMode(false);
+  $('savselexport').onclick = exportSelected;
+  $('imp2').onclick = ()=> $('impf2').click();
+  $('impf2').onchange = e =>{ if(e.target.files[0]) previewImport(e.target.files[0]); e.target.value=''; };
+  $('impcancel').onclick = cancelImportPreview;
+  $('impconfirm').onclick = confirmImport;
   $('clra').onclick = async ()=>{ if(!confirm('Delete downloaded audio? Text and settings stay.')) return;
     try{ await DB.clear('audio'); toast('Audio cleared'); }catch(e){ toast('Storage unavailable'); }
     cacheInfo(); };
