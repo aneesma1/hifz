@@ -233,9 +233,11 @@ h2:first-child{margin-top:0}
 .sublink:active{background:var(--jade-soft)}
 .sublink svg{width:20px;height:20px;stroke:var(--muted);fill:none;stroke-width:2}
 
-/* Read tab: tap-to-pick surah search results, shown under #rdfilter as you type */
+/* Read tab: tap-to-pick surah search results, shown under #rdfilter as you type
+   (or, with nothing typed, as a scrollable browse-everything list) — the one
+   and only surah picker in this tab now; there's no separate dropdown. */
 #rdsearchresults{margin-bottom:10px;background:var(--ink-2);border:1px solid var(--line);
-  border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+  border-radius:12px;overflow-y:auto;max-height:280px;box-shadow:var(--shadow)}
 .rdsr-item{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
 .rdsr-item:last-child{border-bottom:none}
 .rdsr-item:active{background:var(--jade-soft)}
@@ -436,7 +438,6 @@ h2:first-child{margin-top:0}
       <input class="ctl" id="rdfilter" type="search" inputmode="search" autocomplete="off" placeholder="Go to surah — name or number">
     </div>
     <div id="rdsearchresults" hidden></div>
-    <select class="ctl" id="rdsurah" style="margin-bottom:10px"></select>
     <div class="row" style="margin-bottom:10px">
       <input class="ctl" id="rdpage" type="number" inputmode="numeric" min="1" max="604" placeholder="Go to page — 1–604" style="flex:1">
       <button class="btn" id="rdpagego" disabled>Go</button>
@@ -560,6 +561,7 @@ h2:first-child{margin-top:0}
 
 <!-- ================= STITCH ================= -->
 <section class="panel" id="p-stc" hidden>
+<div id="stcNormal">
   <div class="hint" style="margin-bottom:14px">A plain listening track — each ayah once, in order, continuously, and blocks may cross surahs. Every block opens with a Bismillah — a marker, not a recitation — so you always hear where one block ends and the next begins, even back-to-back ones. No repeats, so it stays small: roughly 1 MB per minute.</div>
 
   <div class="field">
@@ -614,6 +616,20 @@ h2:first-child{margin-top:0}
     <button class="btn" id="srecipe">Save recipe</button>
     <button class="btn dgr" id="sclearb">Clear blocks</button>
   </div>
+</div>
+<div id="recipeSaveView" hidden>
+  <h2>Save recipe</h2>
+  <div class="field">
+    <label class="lbl" for="rcpname">Name</label>
+    <input class="ctl" id="rcpname" type="text" autocomplete="off" placeholder="e.g. Morning revision" style="margin-bottom:10px">
+  </div>
+  <div class="hint" style="margin-bottom:8px">Tap an existing recipe below to replace it, or type a new name to save these blocks as a new one.</div>
+  <div id="rcpexisting"></div>
+  <div class="row" style="margin-top:14px">
+    <button class="btn" id="rcpcancel">Cancel</button>
+    <button class="btn pri" id="rcpsave">Save</button>
+  </div>
+</div>
 </section>
 
 <!-- ================= SAVED ================= -->
@@ -771,7 +787,7 @@ h2:first-child{margin-top:0}
     <p>Hifz helps you memorise the Qur'an by <b>listening in a structured, repeating pattern</b> — the "stacked" method — and by making plain listening tracks. Everything works offline once loaded, and audio keeps playing with the screen locked.</p>
 
     <h3>Read tab</h3>
-    <p><b>Go to surah</b> — type a name or number and a short list of matches appears right under the box; tap one and it loads straight away (the field then shows what loaded, so you always know it worked). The dropdown below it is a plain full A–Z list, there if you'd rather just browse than search. <b>Go to page</b> is different on purpose: it opens a page-only view showing just that standard Mushaf page (1–604) and nothing before or after it, with its own number and surah name at the top and « » arrows to step to the page before or after — the same way Tanzil's own site browses by page. <b>Go to ayah</b> is quicker and lighter still: type an ayah number and it scrolls you straight to it inside the surah you already have open — nothing switches or hides, it's just a fast jump. Both "Go" buttons stay disabled until you've actually typed a number, so a stray tap can't send you anywhere by accident. Picking a surah switches you back to the normal continuous view from either a page or a search.</p>
+    <p><b>Go to surah</b> is a single field now — tap it empty to browse every surah in one scrollable list, or type a name or number to narrow that same list live; tapping any entry loads it immediately and clears the field, so there's nothing left over to confuse a later tap. <b>Go to page</b> is different on purpose: it opens a page-only view showing just that standard Mushaf page (1–604) and nothing before or after it, with its own number and surah name at the top and « » arrows to step to the page before or after — the same way Tanzil's own site browses by page. <b>Go to ayah</b> is quicker and lighter still: type an ayah number and it scrolls you straight to it inside the surah you already have open — nothing switches or hides, it's just a fast jump. Both "Go" buttons stay disabled until you've actually typed a number, so a stray tap can't send you anywhere by accident. Picking a surah switches you back to the normal continuous view from either a page or a search.</p>
 
     <h3>The stacked method</h3>
     <p>Rather than replaying a whole passage over and over, stacking builds it up ayah by ayah, replaying what came before each new one so the joins stick. For ayat 1–5 with "each ayah ×3" and "range ×5", you hear:</p>
@@ -802,6 +818,7 @@ h2:first-child{margin-top:0}
     <p>Builds a plain listening track — each ayah once, in order, no repeats, played back to back with no gap. Add blocks (surah + range); <b>Show text</b> lets you check a block before adding it, and <b>Preview all text</b> shows everything added so far. Blocks can cross surahs, and every block opens with a Bismillah — even two back-to-back blocks in the same surah, and even a block from Surah 9 (which has no Bismillah of its own; here it's just a marker, not a recitation) — so a listener always hears where one block ends and the next begins, whether played straight through or saved separately. The one exception is a block starting at Al-Fātiḥah 1:1, since that ayah already is the Bismillah. Good for revision or just listening.</p>
     <p><b>Save each block as its own file</b> switches what <b>Build &amp; save MP3</b> produces: instead of one continuous track, every block is saved as its own standalone MP3 (still opening with its own Bismillah), all zipped together. <b>Build &amp; play</b> always plays the continuous version either way.</p>
     <p><b>Or add a whole Mushaf page</b> adds a standard page (1–604) as one block, taken exactly as printed — if it happens to hold more than one surah (as the last few pages do), it isn't split up; each surah inside it still gets its own natural Bismillah, same as if you'd added them separately. A page block shows a <b>View on Tanzil ↗</b> link so you can check it against the source. Each block's title now shows its surah number too (e.g. "075 Al-Qiyaama 1–40"), and <b>Sort A→Z</b> / <b>Sort Z→A</b> above the block list reorders every block into (or out of) canonical Mushaf order — by surah, then by starting ayah — in one tap. It's a one-off tidy-up, not automatic, so building blocks in a deliberately custom order is still safe; nothing reorders them until you tap Sort yourself.</p>
+    <p><b>Save recipe</b> opens a small screen rather than a bare prompt: type a name, or tap any recipe already listed there to reuse its name — doing so replaces that recipe (with a confirmation first) instead of silently adding a second one with the same name. Each listed recipe also has its own <b>×</b> to delete it right there, the same as in Saved.</p>
 
     <h3>Saving to your phone or PC's player</h3>
     <p>After a track is built, two buttons appear:</p>
@@ -887,8 +904,8 @@ h2:first-child{margin-top:0}
    ========================================================================== */
 
 const APP_URL = 'https://aneesma1.github.io/hifz/';
-const VERSION = 'v46';
-const BUILD   = '2026-12-22 18:05 UTC';
+const VERSION = 'v47';
+const BUILD   = '2026-12-22 20:10 UTC';
 
 const RECITERS = [
   {id:'Husary_128kbps',              name:'Mahmoud Khalil Al-Hussary', bps:128},
@@ -2449,12 +2466,53 @@ async function clearRange(){
   sync(); try{ await loadSurah(DEF.surah); }catch(e){} budget();
   toast('Cleared — back to defaults');
 }
-function saveRecipe(){
+// Save recipe — a small in-panel view (swaps for #stcNormal, same way the
+// Saved tab's import preview does) rather than a bare prompt(), so existing
+// recipes are visible: tap one to replace it, or type a new name to add one.
+// Saving under a name that already exists always asks to confirm the
+// replace first — no more silent duplicate-named recipes.
+function openSaveRecipe(){
   if(!BLOCKS.length) return toast('Add some blocks first');
-  const name=(prompt('Name this recipe:', 'Morning revision')||'').trim();
-  if(!name) return;
-  RECIPES.push({name, blocks:BLOCKS.map(b=>Object.assign({},b)), ts:Date.now()}); saveR();
+  $('stcNormal').hidden = true; $('recipeSaveView').hidden = false;
+  $('rcpname').value = '';
+  renderRecipeSaveList();
+  $('rcpname').focus();
+}
+function closeSaveRecipe(){
+  $('recipeSaveView').hidden = true; $('stcNormal').hidden = false;
+}
+function renderRecipeSaveList(){
+  const box = $('rcpexisting');
+  if(!RECIPES.length){ box.innerHTML = '<div class="empty">No saved recipes yet.</div>'; return; }
+  box.innerHTML = '';
+  RECIPES.slice().sort(byNewest).forEach(rc=>{
+    const ayat = rc.blocks.reduce((a,b)=>a+blockAyat(b),0);
+    const d=document.createElement('div'); d.className='card';
+    d.innerHTML=`<div class="g"><div class="card-toprow"><b></b><span class="card-ts"></span></div><small>${rc.blocks.length} block${rc.blocks.length>1?'s':''} · ${ayat} ayat</small></div><button class="x">×</button>`;
+    d.querySelector('b').textContent = rc.name;
+    d.querySelector('.card-ts').textContent = fmtTS(rc.ts);
+    d.querySelector('.g').onclick = ()=>{ $('rcpname').value = rc.name; };
+    d.querySelector('.x').onclick = e=>{ e.stopPropagation();
+      if(!confirm(`Delete “${rc.name}”?`)) return;
+      RECIPES.splice(RECIPES.indexOf(rc),1); saveR(); renderRecipeSaveList();
+    };
+    box.appendChild(d);
+  });
+}
+function confirmSaveRecipe(){
+  const name = $('rcpname').value.trim();
+  if(!name) return toast('Type a name first');
+  const existing = RECIPES.find(r=>r.name===name);
+  if(existing){
+    if(!confirm(`Replace “${name}”?`)) return;
+    existing.blocks = BLOCKS.map(b=>Object.assign({},b));
+    existing.ts = Date.now();
+  } else {
+    RECIPES.push({name, blocks:BLOCKS.map(b=>Object.assign({},b)), ts:Date.now()});
+  }
+  saveR();
   toast(`Saved “${name}”`);
+  closeSaveRecipe();
 }
 function exportBackup(){
   saveBlob(new Blob([JSON.stringify({app:'hifz', v:3, exported:new Date().toISOString(),
@@ -2726,7 +2784,7 @@ function tab(id){
   else{ $('p-rd').classList.remove('ctx-open'); $('ctxbar').hidden=true; stopAyahPlayer(); }
   if(id==='sav'){ renderBookmarks(); renderVerses(); renderLists(); renderRecipes(); }
   else { if(selectMode) toggleSelectMode(false); if(PENDING_IMPORT) cancelImportPreview(); }
-  if(id==='stc') renderBlocks();
+  if(id==='stc') renderBlocks(); else closeSaveRecipe();
   if(id==='set'){ cacheInfo(); if(!$('diag').children.length) diagnose(); }
   document.querySelector('main').scrollTop = 0;
 }
@@ -2734,12 +2792,9 @@ let readReady = false;
 let readTabScrolled = false;   // true after first manual scroll — guards last-read tracking
 function ensureReadTab(){
   if(readReady || !SURAHS.length) return; readReady = true;
-  const sel = $('rdsurah');
-  sel.innerHTML = SURAHS.map(s=>`<option value="${s.n}">${s.n}. ${s.en} — ${displayAr(s.ar)}</option>`).join('');
   // Open at last-read position if one exists; otherwise Al-Fatiha
   const target = LASTREAD || {s:1, a:1};
   rdSurah = target.s;
-  sel.value = rdSurah;
   loadSurah(rdSurah).then(()=>{
     renderReadSurah(rdSurah);
     // Scroll to last-read ayah after a short render delay
@@ -2858,13 +2913,6 @@ function updateLastRead(s,a){
 function clearReadView(){
   $('rdfilter').value = '';
   $('rdsearchresults').hidden = true; $('rdsearchresults').innerHTML = '';
-  const sel = $('rdsurah');
-  let ph = sel.querySelector('option[value=""]');
-  if(!ph){
-    ph = document.createElement('option'); ph.value=''; ph.textContent='— choose a surah —';
-    sel.insertBefore(ph, sel.firstChild);
-  }
-  sel.value = '';
   rdSurah = null; readTabScrolled = false;
   rdPageNum = null; $('rdpageview').hidden = true; $('rdtext').hidden = false;
   $('rdjumpwrap').hidden = false;
@@ -2948,13 +2996,14 @@ function goToAyahJump(){
   scrollToAyah(rdSurah, n, false);
   $('rdajump').value = ''; $('rdajumpgo').disabled = true;
 }
-// Tap-to-pick results shown live under #rdfilter as you type — replaces the
-// old pattern of silently puppeting the hidden <select> from keystrokes,
-// which gave no feedback that a surah had already loaded.
+// The Read tab's one and only surah picker: typing narrows this list live;
+// an empty field shows every surah (scrollable), so it doubles as a plain
+// browse-everything picker too — there's no separate dropdown anymore.
+// Tapping an entry loads it immediately and clears the field, so refocusing
+// afterward shows the full list again rather than re-matching stale text.
 function renderRdSearchResults(q){
   const box = $('rdsearchresults');
-  if(!q){ box.hidden = true; box.innerHTML=''; return; }
-  const hits = searchSurah(q).slice(0,8);
+  const hits = searchSurah(q).slice(0,20);
   if(!hits.length){ box.hidden=false; box.innerHTML = '<div class="rdsr-item" style="color:var(--muted);cursor:default">No matches</div>'; return; }
   box.hidden = false;
   box.innerHTML = hits.map(n=>{
@@ -2963,11 +3012,9 @@ function renderRdSearchResults(q){
   }).join('');
   box.querySelectorAll('.rdsr-item[data-n]').forEach(el=>{
     el.onclick = async ()=>{
-      const n = +el.dataset.n, s = SURAHS.find(x=>x.n===n);
+      const n = +el.dataset.n;
       box.hidden = true; box.innerHTML = '';
-      $('rdfilter').value = s ? `${n}. ${s.en}` : String(n);
-      $('rdsurah').value = n;
-      const ph = $('rdsurah').querySelector('option[value=""]'); if(ph) ph.remove();
+      $('rdfilter').value = '';
       await loadAndRenderSurah(n);
     };
   });
@@ -3551,12 +3598,6 @@ function boot(){
     if(!/[a-z]/i.test(v)) return toast('Type Latin letters to convert (e.g. rahman)');
     $('q').value = translitToArabic(v); toast('Converted — check it, then Search'); };
   $('q').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); runSearch(); } });
-  $('rdsurah').onchange = async ()=>{
-    if(!$('rdsurah').value){ clearReadView(); return; }   // the placeholder itself
-    const ph = $('rdsurah').querySelector('option[value=""]'); if(ph) ph.remove();
-    const n=+$('rdsurah').value;
-    await loadAndRenderSurah(n);
-  };
   $('rdclear').onclick = clearReadView;
   $('rdpagego').onclick = goToPage;
   $('rdpage').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); goToPage(); } });
@@ -3570,7 +3611,7 @@ function boot(){
   $('rdfilter').oninput = ()=>{ clearTimeout(rdtimer); rdtimer=setTimeout(()=>{
     renderRdSearchResults($('rdfilter').value.trim());
   },160); };
-  $('rdfilter').addEventListener('focus', ()=>{ if($('rdfilter').value.trim()) renderRdSearchResults($('rdfilter').value.trim()); });
+  $('rdfilter').addEventListener('focus', ()=> renderRdSearchResults($('rdfilter').value.trim()));
   $('rdfilter').addEventListener('blur', ()=> setTimeout(()=>{ $('rdsearchresults').hidden = true; }, 150));
   $('sortasc').onclick  = ()=> sortBlocks('asc');
   $('sortdesc').onclick = ()=> sortBlocks('desc');
@@ -3643,7 +3684,10 @@ function boot(){
   $('sprevall').onclick = stitchPreviewAll;
   $('sbuild').onclick = ()=>buildStitch(true);
   $('sexp').onclick   = ()=>buildStitch(false);
-  $('srecipe').onclick= saveRecipe;
+  $('srecipe').onclick = openSaveRecipe;
+  $('rcpcancel').onclick = closeSaveRecipe;
+  $('rcpsave').onclick = confirmSaveRecipe;
+  $('rcpname').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); confirmSaveRecipe(); } });
   $('sclearb').onclick= ()=>{ if(!BLOCKS.length) return;
     if(!confirm('Remove all blocks?')) return; BLOCKS=[]; saveB(); renderBlocks(); };
 
