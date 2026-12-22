@@ -839,7 +839,7 @@ h2:first-child{margin-top:0}
     <h3>Copying verses</h3>
     <p>Every <b>copy</b> button — on the reading screen, in search, in Saved/Bookmarks, and <b>Copy all verses</b> in a Stitch build — copies a header (surah number, name, and ayah/ayat range) above the Arabic text. Paste into Word (or any rich editor) and the header comes through bold with the Arabic right-to-left below it; paste into Notepad or a plain editor and you get the same header and text as plain lines. Verses within one unbroken passage are joined into a single flowing paragraph, the way they sit on a Qur'an page, rather than one line per ayah; a new passage (a surah change, or a new block in a Stitch build) starts a fresh header line, with Bismillah added wherever a block begins.</p>
     <p>Next to <b>Copy all verses</b> on the stacked/listening screen there's also a <b>Copy (plain)</b> button. The regular copy keeps the full Uthmani text exactly as printed in the Mushaf, including the small pause and recitation marks (ۖ ۚ ۩ and similar) — but some apps' fonts don't have those specific marks, and show empty boxes in their place (this doesn't mean anything is wrong with the copy; it's just a font gap in that app). <b>Copy (plain)</b> removes only that rare layer, keeping every letter and every ordinary vowel mark, so the pasted text looks right even in an app with limited Arabic font support — Joplin and most note-taking apps included.</p>
-    <p><b>Export HTML</b> and <b>Export Word</b>, on that same screen, save the full (unstripped) text as a standalone file instead of copying it — a real, nicely formatted page or .docx you can open on its own, each run of verses kept together across a page break, ready to print. The Word file is a genuine .docx (not an HTML file renamed), so it opens directly in Word with its own named heading/verse styles already applied.</p>
+    <p><b>Export HTML</b> and <b>Export Word</b>, on that same screen, save the full (unstripped) text as a standalone file instead of copying it — a real, nicely formatted page or .docx you can open on its own, each run of verses kept together across a page break, ready to print. The Word file is a genuine .docx (not an HTML file renamed), so it opens directly in Word with its own named heading/verse styles already applied. The exported HTML file has its own <b>Print</b> button built in — it switches to a tighter, paper-saving layout for the printed copy only (smaller type, trimmed margins and spacing) while the on-screen page stays exactly as designed; the button itself never prints.</p>
 
     <h3>Settings worth knowing</h3>
     <ul>
@@ -909,8 +909,8 @@ h2:first-child{margin-top:0}
    ========================================================================== */
 
 const APP_URL = 'https://aneesma1.github.io/hifz/';
-const VERSION = 'v49';
-const BUILD   = '2026-12-22 22:15 UTC';
+const VERSION = 'v50';
+const BUILD   = '2026-12-22 23:00 UTC';
 
 const RECITERS = [
   {id:'Husary_128kbps',              name:'Mahmoud Khalil Al-Hussary', bps:128},
@@ -1285,13 +1285,27 @@ function buildExportHtml(title, runs){
     text-align:center;color:var(--gold);font-size:1.7em;margin:4px 0 14px;direction:rtl}
   .verse{direction:rtl;text-align:right;font-family:'Amiri Quran','Traditional Arabic','Scheherazade New',serif;
     font-size:1.65em;line-height:2.3}
+  .printbtn{position:fixed;top:18px;left:18px;z-index:10;padding:10px 20px;border:none;border-radius:9px;
+    background:var(--jade);color:#fff;font-family:'IBM Plex Sans',sans-serif;font-size:.92em;font-weight:600;
+    cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+  .printbtn:hover{opacity:.9}
   @media print{
-    body{max-width:none;padding:0;margin:0}
-    @page{ margin:2cm }
+    /* Printer-friendly and space-aware: the live page keeps generous margins
+       and large type for reading on screen, but a printed copy drops the
+       button, the page padding, and some screen-only breathing room so more
+       actual verse text fits per sheet without crowding it. */
+    .printbtn{display:none}
+    body{max-width:none;padding:0;margin:0;font-size:.92em}
+    h1{font-size:1.15em;margin-bottom:16px;padding-bottom:8px}
+    .run{margin-bottom:14px}
+    .bism{font-size:1.35em;margin:2px 0 8px}
+    .verse{font-size:1.3em;line-height:1.95}
+    @page{ margin:1.6cm }
   }
 </style>
 </head>
 <body>
+<button class="printbtn" onclick="window.print()">🖨️ Print</button>
 <h1>${escHtml(title)}</h1>
 ${body}
 </body>
