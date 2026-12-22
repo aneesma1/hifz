@@ -555,6 +555,10 @@ h2:first-child{margin-top:0}
       <button class="btn" id="copyallbtn">Copy all verses</button>
       <button class="btn" id="copyallplainbtn">Copy (plain)</button>
     </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="exphtmlbtn">Export HTML</button>
+      <button class="btn" id="expdocxbtn">Export Word</button>
+    </div>
   </div>
   <div id="text"><div class="empty">Choose a surah and range, then tap Start.<br>Or build a listening track on Stitch.</div></div>
 </section>
@@ -835,6 +839,7 @@ h2:first-child{margin-top:0}
     <h3>Copying verses</h3>
     <p>Every <b>copy</b> button — on the reading screen, in search, in Saved/Bookmarks, and <b>Copy all verses</b> in a Stitch build — copies a header (surah number, name, and ayah/ayat range) above the Arabic text. Paste into Word (or any rich editor) and the header comes through bold with the Arabic right-to-left below it; paste into Notepad or a plain editor and you get the same header and text as plain lines. Verses within one unbroken passage are joined into a single flowing paragraph, the way they sit on a Qur'an page, rather than one line per ayah; a new passage (a surah change, or a new block in a Stitch build) starts a fresh header line, with Bismillah added wherever a block begins.</p>
     <p>Next to <b>Copy all verses</b> on the stacked/listening screen there's also a <b>Copy (plain)</b> button. The regular copy keeps the full Uthmani text exactly as printed in the Mushaf, including the small pause and recitation marks (ۖ ۚ ۩ and similar) — but some apps' fonts don't have those specific marks, and show empty boxes in their place (this doesn't mean anything is wrong with the copy; it's just a font gap in that app). <b>Copy (plain)</b> removes only that rare layer, keeping every letter and every ordinary vowel mark, so the pasted text looks right even in an app with limited Arabic font support — Joplin and most note-taking apps included.</p>
+    <p><b>Export HTML</b> and <b>Export Word</b>, on that same screen, save the full (unstripped) text as a standalone file instead of copying it — a real, nicely formatted page or .docx you can open on its own, each run of verses kept together across a page break, ready to print. The Word file is a genuine .docx (not an HTML file renamed), so it opens directly in Word with its own named heading/verse styles already applied.</p>
 
     <h3>Settings worth knowing</h3>
     <ul>
@@ -904,8 +909,8 @@ h2:first-child{margin-top:0}
    ========================================================================== */
 
 const APP_URL = 'https://aneesma1.github.io/hifz/';
-const VERSION = 'v48';
-const BUILD   = '2026-12-22 21:00 UTC';
+const VERSION = 'v49';
+const BUILD   = '2026-12-22 22:15 UTC';
 
 const RECITERS = [
   {id:'Husary_128kbps',              name:'Mahmoud Khalil Al-Hussary', bps:128},
@@ -1215,6 +1220,162 @@ function copyAllVersesPlain(){
   });
   flushRun();
   copyText(plainLines.join('\n'), `Copied ${count} verse${count>1?'s':''} — plain`);
+}
+
+// Shared by the HTML and Word exports below only (copyAllVerses/Plain above
+// are left exactly as they are, to avoid any risk of changing already-shipped
+// clipboard behavior) — same per-run grouping and Bismillah placement as
+// those two, returned as plain structured data: one entry per header/run,
+// each already-joined into one flowing paragraph of ayah text.
+function buildVerseRuns(){
+  const seen=new Set();
+  const runs=[]; let last=null, count=0, runLines=[], curHdr=null, curBism=false;
+  const flushRun = () => {
+    if(!runLines.length) return;
+    runs.push({hdr:curHdr, bism:curBism, text:runLines.join(' ')});
+    runLines=[];
+  };
+  VIEW.forEach((v,i)=>{
+    const key=v.s+':'+v.a; if(seen.has(key)) return; seen.add(key);
+    if(v.s!==last || v.brk){
+      flushRun();
+      let j=i, to=v.a;
+      while(j<VIEW.length && VIEW[j].s===v.s && !(j>i && VIEW[j].brk)){ to=VIEW[j].a; j++; }
+      curHdr = copyHeader(v.s, v.a, to);
+      curBism = needsBismillah(v, entersNewSurah(v, last), v.brk);
+      last=v.s;
+    }
+    const t=(TEXT[v.s]||[])[v.a-1];
+    runLines.push(ayahLine(v.a, t?t.text:''));
+    count++;
+  });
+  flushRun();
+  return {runs, count};
+}
+// A standalone, self-contained HTML file — nicely formatted and printer
+// friendly (a dedicated print stylesheet, each run kept together across a
+// page break) — carrying the same Google-hosted Amiri Quran font the app
+// itself uses, with the same serif fallbacks for offline opening.
+function buildExportHtml(title, runs){
+  const body = runs.map(r=>
+    `<div class="run">
+      <div class="hdr">${escHtml(r.hdr)}</div>
+      ${r.bism ? `<div class="bism">${escHtml(BISM)}</div>` : ''}
+      <div class="verse">${escHtml(r.text)}</div>
+    </div>`).join('\n');
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escHtml(title)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#1b2320; --jade:#1b6b4f; --gold:#8a6d1d; --line:#dcdad0; }
+  *{box-sizing:border-box}
+  body{font-family:'IBM Plex Sans',system-ui,sans-serif;color:var(--ink);background:#fff;
+    max-width:820px;margin:0 auto;padding:48px 28px;line-height:1.5}
+  h1{font-size:1.4em;margin:0 0 28px;padding-bottom:14px;border-bottom:2px solid var(--jade);
+    font-weight:600;direction:ltr;text-align:left}
+  .run{margin-bottom:30px;page-break-inside:avoid;break-inside:avoid}
+  .hdr{font-weight:600;color:var(--jade);margin-bottom:8px;direction:ltr;text-align:left}
+  .bism{font-family:'Amiri Quran','Traditional Arabic','Scheherazade New',serif;
+    text-align:center;color:var(--gold);font-size:1.7em;margin:4px 0 14px;direction:rtl}
+  .verse{direction:rtl;text-align:right;font-family:'Amiri Quran','Traditional Arabic','Scheherazade New',serif;
+    font-size:1.65em;line-height:2.3}
+  @media print{
+    body{max-width:none;padding:0;margin:0}
+    @page{ margin:2cm }
+  }
+</style>
+</head>
+<body>
+<h1>${escHtml(title)}</h1>
+${body}
+</body>
+</html>`;
+}
+function exportHTML(){
+  if(!VIEW.length) return toast('Nothing to export yet');
+  const {runs, count} = buildVerseRuns();
+  const html = buildExportHtml(LABEL || 'Hifz verses', runs);
+  saveBlob(new Blob([html],{type:'text/html'}), `${ascii(LABEL)||'hifz-verses'}.html`);
+  toast(`Exported ${count} verse${count>1?'s':''} — HTML`);
+}
+// A real .docx (a ZIP of WordprocessingML parts, same STORE-only makeZip()
+// used for the MP3 bundle) — not an HTML-renamed-.doc trick — so it opens,
+// looks, and prints like any other Word document, with its own named
+// paragraph styles for the title, each header, the Bismillah, and the verse
+// text (right-to-left, Word's own Arabic font substitution where "Amiri
+// Quran" and "Traditional Arabic" aren't installed).
+const xmlEsc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function docxP(style, text, rtl){
+  const pPr = `<w:pPr><w:pStyle w:val="${style}"/>${rtl?'<w:bidi/>':''}</w:pPr>`;
+  const rPr = rtl ? '<w:rPr><w:rtl/></w:rPr>' : '';
+  return `<w:p>${pPr}<w:r>${rPr}<w:t xml:space="preserve">${xmlEsc(text)}</w:t></w:r></w:p>`;
+}
+function buildDocxDocumentXml(title, runs){
+  let body = docxP('Title', title, false);
+  runs.forEach(r=>{
+    body += docxP('Heading', r.hdr, false);
+    if(r.bism) body += docxP('Bismillah', BISM, true);
+    body += docxP('Verse', r.text, true);
+  });
+  body += `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`+
+    `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">`+
+    `<w:body>${body}</w:body></w:document>`;
+}
+const DOCX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/>
+  <w:pPr><w:spacing w:after="320"/><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="8" w:color="1B6B4F"/></w:pBdr></w:pPr>
+  <w:rPr><w:b/><w:sz w:val="32"/><w:color w:val="1B6B4F"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading"><w:name w:val="Heading"/>
+  <w:pPr><w:spacing w:before="280" w:after="80"/></w:pPr>
+  <w:rPr><w:b/><w:color w:val="1B6B4F"/><w:sz w:val="22"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Bismillah"><w:name w:val="Bismillah"/>
+  <w:pPr><w:jc w:val="center"/><w:spacing w:after="160"/></w:pPr>
+  <w:rPr><w:rFonts w:cs="Traditional Arabic"/><w:color w:val="8A6D1D"/><w:sz w:val="34"/><w:szCs w:val="34"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Verse"><w:name w:val="Verse"/>
+  <w:pPr><w:spacing w:after="240" w:line="420" w:lineRule="auto"/><w:jc w:val="right"/></w:pPr>
+  <w:rPr><w:rFonts w:cs="Traditional Arabic"/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr></w:style>
+</w:styles>`;
+function makeDocx(title, runs){
+  const enc = new TextEncoder();
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+</Types>`;
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+  const docRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+  const files = [
+    {name:'[Content_Types].xml', u8:enc.encode(contentTypes)},
+    {name:'_rels/.rels', u8:enc.encode(rootRels)},
+    {name:'word/document.xml', u8:enc.encode(buildDocxDocumentXml(title, runs))},
+    {name:'word/styles.xml', u8:enc.encode(DOCX_STYLES)},
+    {name:'word/_rels/document.xml.rels', u8:enc.encode(docRels)},
+  ];
+  return makeZip(files);
+}
+function exportDocx(){
+  if(!VIEW.length) return toast('Nothing to export yet');
+  const {runs, count} = buildVerseRuns();
+  const blob = makeDocx(LABEL || 'Hifz verses', runs);
+  saveBlob(blob, `${ascii(LABEL)||'hifz-verses'}.docx`);
+  toast(`Exported ${count} verse${count>1?'s':''} — Word`);
 }
 
 /* --------------------------------------------------------------- storage */
@@ -3664,6 +3825,8 @@ function boot(){
   $('expmusi').onclick   = ()=>exportAudio(true);    // MP3 + embedded verses + .lrc
   $('copyallbtn').onclick = copyAllVerses;
   $('copyallplainbtn').onclick = copyAllVersesPlain;
+  $('exphtmlbtn').onclick = exportHTML;
+  $('expdocxbtn').onclick = exportDocx;
   $('logcopy').onclick = ()=>{
     const text = logRows.join('\n') + `\nHifz ${VERSION} · ${BUILD}\n${navigator.userAgent}`;
     copyText(text, 'Activity log copied');
