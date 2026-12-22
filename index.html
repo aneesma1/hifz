@@ -787,7 +787,7 @@ h2:first-child{margin-top:0}
     <p>Hifz helps you memorise the Qur'an by <b>listening in a structured, repeating pattern</b> — the "stacked" method — and by making plain listening tracks. Everything works offline once loaded, and audio keeps playing with the screen locked.</p>
 
     <h3>Read tab</h3>
-    <p><b>Go to surah</b> is a single field now — tap it empty to browse every surah in one scrollable list, or type a name or number to narrow that same list live; tapping any entry loads it immediately and clears the field, so there's nothing left over to confuse a later tap. <b>Go to page</b> is different on purpose: it opens a page-only view showing just that standard Mushaf page (1–604) and nothing before or after it, with its own number and surah name at the top and « » arrows to step to the page before or after — the same way Tanzil's own site browses by page. <b>Go to ayah</b> is quicker and lighter still: type an ayah number and it scrolls you straight to it inside the surah you already have open — nothing switches or hides, it's just a fast jump. Both "Go" buttons stay disabled until you've actually typed a number, so a stray tap can't send you anywhere by accident. Picking a surah switches you back to the normal continuous view from either a page or a search.</p>
+    <p><b>Go to surah</b> is a single field now — tap it empty to browse every surah in one scrollable list, or type a name or number to narrow that same list live; tapping any entry loads it immediately and clears the field, so there's nothing left over to confuse a later tap. The surah's number and name appear as a small heading right at the top of what loads, so you always know by name what you're reading even with the field itself empty. <b>Go to page</b> is different on purpose: it opens a page-only view showing just that standard Mushaf page (1–604) and nothing before or after it, with its own number and surah name at the top and « » arrows to step to the page before or after — the same way Tanzil's own site browses by page. <b>Go to ayah</b> is quicker and lighter still: type an ayah number and it scrolls you straight to it inside the surah you already have open — nothing switches or hides, it's just a fast jump. Both "Go" buttons stay disabled until you've actually typed a number, so a stray tap can't send you anywhere by accident. Picking a surah switches you back to the normal continuous view from either a page or a search.</p>
 
     <h3>The stacked method</h3>
     <p>Rather than replaying a whole passage over and over, stacking builds it up ayah by ayah, replaying what came before each new one so the joins stick. For ayat 1–5 with "each ayah ×3" and "range ×5", you hear:</p>
@@ -904,8 +904,8 @@ h2:first-child{margin-top:0}
    ========================================================================== */
 
 const APP_URL = 'https://aneesma1.github.io/hifz/';
-const VERSION = 'v47';
-const BUILD   = '2026-12-22 20:10 UTC';
+const VERSION = 'v48';
+const BUILD   = '2026-12-22 21:00 UTC';
 
 const RECITERS = [
   {id:'Husary_128kbps',              name:'Mahmoud Khalil Al-Hussary', bps:128},
@@ -3033,6 +3033,10 @@ function renderReadSurah(n){
   const box = $('rdtext'); box.innerHTML='';
   const arr = TEXT[n];
   if(!arr){ box.innerHTML = '<div class="empty">Loading…</div>'; return; }
+  // Name + number at the top of every load — the one place that still shows
+  // which surah this is by name, now that picking one clears the search
+  // field instead of leaving its name sitting there.
+  const h=document.createElement('div'); h.className='shead'; h.textContent = `${n}. ${sName(n)}`; box.appendChild(h);
   if(n!==1 && n!==9){
     const b=document.createElement('div'); b.className='bismline'; b.textContent=BISM; box.appendChild(b);
   }
