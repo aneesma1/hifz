@@ -214,21 +214,6 @@ h2:first-child{margin-top:0}
 .navpip{position:absolute;top:9px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;
   background:var(--red);border:1.5px solid var(--ink-2)}
 
-/* ---- wide-screen layout: sidebar nav + offset content column ---- */
-@media(min-width:1024px){
-  #bar,#ctxbar,#nowbar{left:calc(50% + var(--sidebarw)/2)}
-  #nav{left:0;transform:none;width:var(--sidebarw);max-width:var(--sidebarw);
-    top:0;bottom:0;height:100%;padding-bottom:0;
-    flex-direction:column;justify-content:flex-start;align-items:stretch;gap:2px;
-    padding-top:28px;border-top:none;border-right:1px solid var(--line);
-    box-shadow:2px 0 10px rgba(20,40,40,.05)}
-  #nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:13px;
-    padding:13px 26px;font-size:.88em}
-  #nav button svg{width:21px;height:21px;flex:none}
-  .navpip{top:11px;right:auto;left:40px}
-  main{padding-bottom:155px}
-}
-
 /* ---- update banner ---- */
 #updbar{flex:none;background:var(--jade);color:#fff;display:flex;align-items:center;gap:10px;
   padding:12px var(--pad);box-shadow:var(--shadow)}
@@ -388,6 +373,26 @@ h2:first-child{margin-top:0}
 .vref button.sv{color:var(--gold);background:var(--gold-soft)}
 .vref button.sv:active{background:var(--gold);color:#fff}
 .vref button.sv.on{background:var(--gold);color:#fff}
+
+/* ---- wide-screen layout: sidebar nav + offset content column ----
+   Placed last on purpose: #bar/#ctxbar/#nowbar/#nav are each defined
+   earlier with their own base `left`/position rules, and equal-specificity
+   CSS resolves by source order — so this override must come after ALL of
+   them, not just some, or whichever base rule is later in the file wins
+   back its left:50% and the bar drifts out from under the sidebar. */
+@media(min-width:1024px){
+  #bar,#ctxbar,#nowbar{left:calc(50% + var(--sidebarw)/2)}
+  #nav{left:0;transform:none;width:var(--sidebarw);max-width:var(--sidebarw);
+    top:0;bottom:0;height:100%;padding-bottom:0;
+    flex-direction:column;justify-content:flex-start;align-items:stretch;gap:2px;
+    padding-top:28px;border-top:none;border-right:1px solid var(--line);
+    box-shadow:2px 0 10px rgba(20,40,40,.05)}
+  #nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:13px;
+    padding:13px 26px;font-size:.88em}
+  #nav button svg{width:21px;height:21px;flex:none}
+  .navpip{top:11px;right:auto;left:40px}
+  main{padding-bottom:155px}
+}
 </style>
 </head>
 <body>
@@ -927,8 +932,8 @@ h2:first-child{margin-top:0}
    ========================================================================== */
 
 const APP_URL = 'https://aneesma1.github.io/hifz/';
-const VERSION = 'v52';
-const BUILD   = '2026-12-30 15:30 UTC';
+const VERSION = 'v53';
+const BUILD   = '2026-12-30 16:00 UTC';
 
 const RECITERS = [
   {id:'Husary_128kbps',              name:'Mahmoud Khalil Al-Hussary', bps:128},
@@ -3328,15 +3333,16 @@ function repaintAllChips(){
     const isFlow = c.dataset.r==='flow';
     c.classList.toggle('active', isFlow ? globalFlow : (+c.dataset.r===globalReps));
   });
-  // helper text: show under all ayah-play rows when flow is active
-  document.querySelectorAll('.flow-hint').forEach(el=>{
-    el.hidden = !globalFlow;
-  });
 }
 
-function setPlayBtn(btn, playing){
+// isFlow: true only for the row actually playing as part of a Flow
+// sequence — the hint tracks that single row as playback advances,
+// instead of appearing under every ayah at once.
+function setPlayBtn(btn, playing, isFlow){
   btn.innerHTML = playing ? STOP_SVG : PLAY_SVG;
   btn.classList.toggle('playing', playing);
+  const hint = btn.closest?.('.vrow')?.querySelector('.flow-hint');
+  if(hint) hint.hidden = !(playing && isFlow);
 }
 
 function scrollToAyah(s, a, instant){
@@ -3396,7 +3402,7 @@ async function playAyahReps(s, a, reps, btn, progFill, auto){
 
   // show play state
   document.querySelectorAll('.ayah-playbtn').forEach(b=>setPlayBtn(b, false));
-  setPlayBtn(btn, true);
+  setPlayBtn(btn, true, auto);
   if(progFill) progFill.style.width='0%';
 
   // scroll to the ayah (unless user is manually scrolling)
